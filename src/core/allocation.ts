@@ -17,11 +17,22 @@ export function availableQuantity(batch: Batch): number {
   return batch.quantity - allocated;
 }
 
+function canAllocate(line: OrderLine, batch: Batch): boolean {
+  const alreadyAllocated = batch.allocations.some(a => a.orderId === line.orderId);
+  return !alreadyAllocated && availableQuantity(batch) >= line.quantity;
+}
+
+function sortKey(batch: Batch): number {
+  return batch.eta === null ? -Infinity : batch.eta.getTime();
+}
+
 export function allocate(line: OrderLine, batches: Batch[]): Batch[] {
-  return batches.map(batch => {
-    const alreadyAllocated = batch.allocations.some(a => a.orderId === line.orderId);
-    if (alreadyAllocated) return batch;
-    if (availableQuantity(batch) < line.quantity) return batch;
-    return { ...batch, allocations: [...batch.allocations, line] };
-  });
+  const sorted = [...batches].sort((a, b) => sortKey(a) - sortKey(b));
+  const chosen = sorted.find(b => canAllocate(line, b));
+  if (!chosen) return batches;
+  return batches.map(b =>
+    b.reference === chosen.reference
+      ? { ...b, allocations: [...b.allocations, line] }
+      : b
+  );
 }

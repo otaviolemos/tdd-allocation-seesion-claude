@@ -5,7 +5,7 @@ import { Batch, OrderLine, allocate, availableQuantity } from './allocation';
 // [x] allocating to a batch reduces its available quantity
 // [x] cannot allocate if available quantity < order line quantity
 // [x] cannot allocate the same order line twice
-// [ ] allocate prefers warehouse batches (no ETA) over shipment batches
+// [x] allocate prefers warehouse batches (no ETA) over shipment batches
 // [ ] allocate prefers earlier ETA among shipment batches
 
 const makeBatch = (overrides?: Partial<Batch>): Batch => ({
@@ -32,6 +32,19 @@ describe('Batch allocation', () => {
     const updatedBatches = allocate(line, [batch]);
 
     expect(availableQuantity(updatedBatches[0]!)).toBe(1);
+  });
+
+  it('prefers warehouse batch (no ETA) over shipment batch when allocating', () => {
+    const warehouseBatch = makeBatch({ reference: 'warehouse', eta: null });
+    const shipmentBatch = makeBatch({ reference: 'shipment', eta: new Date('2026-05-01') });
+    const line = makeOrderLine({ quantity: 2 });
+
+    const updatedBatches = allocate(line, [shipmentBatch, warehouseBatch]);
+
+    const warehouse = updatedBatches.find(b => b.reference === 'warehouse')!;
+    const shipment = updatedBatches.find(b => b.reference === 'shipment')!;
+    expect(availableQuantity(warehouse)).toBe(18);
+    expect(availableQuantity(shipment)).toBe(20);
   });
 
   it('cannot allocate the same order line twice to the same batch', () => {
