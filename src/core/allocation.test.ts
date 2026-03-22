@@ -3,7 +3,7 @@ import { Batch, OrderLine, allocate, availableQuantity } from './allocation';
 
 // Test List: Batch Allocation
 // [x] allocating to a batch reduces its available quantity
-// [ ] cannot allocate if available quantity < order line quantity
+// [x] cannot allocate if available quantity < order line quantity
 // [ ] cannot allocate the same order line twice
 // [ ] allocate prefers warehouse batches (no ETA) over shipment batches
 // [ ] allocate prefers earlier ETA among shipment batches
@@ -25,6 +25,15 @@ const makeOrderLine = (overrides?: Partial<OrderLine>): OrderLine => ({
 });
 
 describe('Batch allocation', () => {
+  it('cannot allocate if available quantity is less than the order line quantity', () => {
+    const batch = makeBatch({ quantity: 1 });
+    const line = makeOrderLine({ quantity: 2 });
+
+    const updatedBatches = allocate(line, [batch]);
+
+    expect(availableQuantity(updatedBatches[0]!)).toBe(1);
+  });
+
   it('allocating to a batch reduces its available quantity', () => {
     const batch = makeBatch({ quantity: 20 });
     const line = makeOrderLine({ quantity: 2 });

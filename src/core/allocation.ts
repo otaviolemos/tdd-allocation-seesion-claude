@@ -18,7 +18,8 @@ export function availableQuantity(batch: Batch): number {
 }
 
 export function allocate(line: OrderLine, batches: Batch[]): Batch[] {
-  const [first, ...rest] = batches;
-  if (!first) return [];
-  return [{ ...first, allocations: [...first.allocations, line] }, ...rest];
+  return batches.map(batch => {
+    if (availableQuantity(batch) < line.quantity) return batch;
+    return { ...batch, allocations: [...batch.allocations, line] };
+  });
 }
