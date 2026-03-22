@@ -1,0 +1,30 @@
+{
+  "name": "tdd-allocation-seesion-claude",
+  "version": "1.0.0",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/otaviolemos/tdd-allocation-seesion-claude.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/otaviolemos/tdd-allocation-seesion-claude/issues"
+  },
+  "homepage": "https://github.com/otaviolemos/tdd-allocation-seesion-claude#readme",
+  "description": "",
+  "devDependencies": {
+    "@vitest/coverage-v8": "^4.1.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.0"
+  }
+}

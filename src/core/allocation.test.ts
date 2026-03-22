@@ -1,0 +1,36 @@
+import { describe, it, expect } from 'vitest';
+import { Batch, OrderLine, allocate, availableQuantity } from './allocation';
+
+// Test List: Batch Allocation
+// [x] allocating to a batch reduces its available quantity
+// [ ] cannot allocate if available quantity < order line quantity
+// [ ] cannot allocate the same order line twice
+// [ ] allocate prefers warehouse batches (no ETA) over shipment batches
+// [ ] allocate prefers earlier ETA among shipment batches
+
+const makeBatch = (overrides?: Partial<Batch>): Batch => ({
+  reference: 'batch-001',
+  sku: 'SMALL-TABLE',
+  quantity: 20,
+  eta: null,
+  allocations: [],
+  ...overrides,
+});
+
+const makeOrderLine = (overrides?: Partial<OrderLine>): OrderLine => ({
+  orderId: 'order-001',
+  sku: 'SMALL-TABLE',
+  quantity: 2,
+  ...overrides,
+});
+
+describe('Batch allocation', () => {
+  it('allocating to a batch reduces its available quantity', () => {
+    const batch = makeBatch({ quantity: 20 });
+    const line = makeOrderLine({ quantity: 2 });
+
+    const updatedBatches = allocate(line, [batch]);
+
+    expect(availableQuantity(updatedBatches[0]!)).toBe(18);
+  });
+});
