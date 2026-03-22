@@ -31,8 +31,10 @@ export class OutOfStock extends Error {}
 export function allocate(line: OrderLine, batches: Batch[]): Batch[] {
   const alreadyAllocated = batches.some(b => b.allocations.some(a => a.orderId === line.orderId));
   if (alreadyAllocated) return batches;
-  const sorted = [...batches].sort((a, b) => sortKey(a) - sortKey(b));
-  const chosen = sorted.find(b => canAllocate(line, b));
+  const allocatable = batches.filter(b => canAllocate(line, b));
+  const chosen = allocatable.length > 0
+    ? allocatable.reduce((best, b) => sortKey(b) < sortKey(best) ? b : best)
+    : undefined;
   if (!chosen) throw new OutOfStock(`Out of stock for SKU ${line.sku}`);
   return batches.map(b =>
     b.reference === chosen.reference
