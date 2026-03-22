@@ -26,10 +26,14 @@ function sortKey(batch: Batch): number {
   return batch.eta === null ? -Infinity : batch.eta.getTime();
 }
 
+export class OutOfStock extends Error {}
+
 export function allocate(line: OrderLine, batches: Batch[]): Batch[] {
+  const alreadyAllocated = batches.some(b => b.allocations.some(a => a.orderId === line.orderId));
+  if (alreadyAllocated) return batches;
   const sorted = [...batches].sort((a, b) => sortKey(a) - sortKey(b));
   const chosen = sorted.find(b => canAllocate(line, b));
-  if (!chosen) return batches;
+  if (!chosen) throw new OutOfStock(`Out of stock for SKU ${line.sku}`);
   return batches.map(b =>
     b.reference === chosen.reference
       ? { ...b, allocations: [...b.allocations, line] }

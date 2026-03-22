@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Batch, OrderLine, allocate, availableQuantity } from './allocation';
+import { Batch, OrderLine, allocate, availableQuantity, OutOfStock } from './allocation';
 
 // Test List: Batch Allocation
 // [x] allocating to a batch reduces its available quantity
@@ -7,6 +7,7 @@ import { Batch, OrderLine, allocate, availableQuantity } from './allocation';
 // [x] cannot allocate the same order line twice
 // [x] allocate prefers warehouse batches (no ETA) over shipment batches
 // [x] allocate prefers earlier ETA among shipment batches
+// [x] throws OutOfStock when no batch can fulfill the order line
 
 const makeBatch = (overrides?: Partial<Batch>): Batch => ({
   reference: 'batch-001',
@@ -25,13 +26,11 @@ const makeOrderLine = (overrides?: Partial<OrderLine>): OrderLine => ({
 });
 
 describe('Batch allocation', () => {
-  it('cannot allocate if available quantity is less than the order line quantity', () => {
+  it('throws OutOfStock if available quantity is less than the order line quantity', () => {
     const batch = makeBatch({ quantity: 1 });
     const line = makeOrderLine({ quantity: 2 });
 
-    const updatedBatches = allocate(line, [batch]);
-
-    expect(availableQuantity(updatedBatches[0]!)).toBe(1);
+    expect(() => allocate(line, [batch])).toThrow(OutOfStock);
   });
 
   it('prefers the shipment batch with earlier ETA when no warehouse stock', () => {
@@ -68,6 +67,13 @@ describe('Batch allocation', () => {
     const afterSecond = allocate(line, afterFirst);
 
     expect(availableQuantity(afterSecond[0]!)).toBe(8);
+  });
+
+  it('throws OutOfStock when no batch can fulfill the order line', () => {
+    const batch = makeBatch({ quantity: 1 });
+    const line = makeOrderLine({ quantity: 10 });
+
+    expect(() => allocate(line, [batch])).toThrow(OutOfStock);
   });
 
   it('allocating to a batch reduces its available quantity', () => {
